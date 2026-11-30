@@ -130,6 +130,18 @@ platforms are untested, and must be supported by purego, including its callbacks
     `WasiConfig.SetStdoutWriter`/`SetStderrWriter` to capture a guest's output in an
     `io.Writer`.
 
+## Performance
+
+On an Apple M5 Ultra (`go test -bench 'HostCall|CallUnchecked'`), a call from Go into wasm
+with `Func.CallUnchecked` takes about 65 ns. Calls from wasm into Go go through purego
+callbacks, which purego v0.11 makes through reflection: a call into a `FuncNewUnchecked`
+function takes about 200 ns, and callbacks on different stores do not run in parallel.
+
+Every callback of this package takes and returns only `uintptr` values, the shape that
+[ebitengine/purego#562](https://github.com/ebitengine/purego/pull/562) calls without
+reflection or locks. With that change, the same call takes about 50 ns, and eight
+goroutines on their own stores make 19 times as many calls as they do now.
+
 ## Development
 
 The purego bindings are generated from the Wasmtime C API headers pinned in

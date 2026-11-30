@@ -365,6 +365,16 @@ func goBytes(p *byte, n int) []byte {
 // cSlice views `n` values of type T in C memory at `p`. When `n` is zero
 // Wasmtime may pass a dangling non-null pointer, which must never be turned
 // into a Go pointer, so nil is returned instead.
+// cPtr returns the C address p as a pointer, in a way go vet accepts.
+func cPtr[T any](p uintptr) *T {
+	return *(**T)(unsafe.Pointer(&p))
+}
+
+// cAddr returns the address of the C object p points to.
+func cAddr[T any](p *T) uintptr {
+	return uintptr(unsafe.Pointer(p))
+}
+
 func cSlice[T any](p, n uintptr) []T {
 	if n == 0 {
 		return nil

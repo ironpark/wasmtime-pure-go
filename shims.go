@@ -16,28 +16,18 @@ import (
 // Every callback returns a uintptr, even the ones standing in for C functions
 // returning `void`: Windows callbacks must return a pointer-sized value, and
 // the extra return value is ignored by C callers elsewhere.
+//
+// Callbacks take and return only uintptr values, converting pointers
+// themselves: purego calls callbacks of that exact shape without reflection
+// and without allocating, and all others through reflect.Value.Call.
 
 var (
-	trampolineNewCallback = purego.NewCallback(func(
-		env uintptr,
-		caller *wasmtime_caller_t,
-		args uintptr,
-		nargs uintptr,
-		results uintptr,
-		nresults uintptr,
-	) *wasm_trap_t {
-		return goTrampolineNew(caller, env, args, nargs, results, nresults)
+	trampolineNewCallback = purego.NewCallback(func(env, caller, args, nargs, results, nresults uintptr) uintptr {
+		return cAddr(goTrampolineNew(cPtr[wasmtime_caller_t](caller), env, args, nargs, results, nresults))
 	})
 
-	trampolineWrapCallback = purego.NewCallback(func(
-		env uintptr,
-		caller *wasmtime_caller_t,
-		args uintptr,
-		nargs uintptr,
-		results uintptr,
-		nresults uintptr,
-	) *wasm_trap_t {
-		return goTrampolineWrap(caller, env, args, nargs, results, nresults)
+	trampolineWrapCallback = purego.NewCallback(func(env, caller, args, nargs, results, nresults uintptr) uintptr {
+		return cAddr(goTrampolineWrap(cPtr[wasmtime_caller_t](caller), env, args, nargs, results, nresults))
 	})
 
 	finalizeStoreCallback     = voidCallback(goFinalizeStore)
