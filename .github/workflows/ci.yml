@@ -34,7 +34,7 @@ jobs:
           go-version-file: go.mod
       - name: Check generated files are up to date
         run: |
-          python3 gen/gen_bindings.py
+          go run ./gen
           git diff --exit-code -- ffi_bindings.go ffi_consts.go ffi_layout.go
       - name: Check bindings for every 64-bit target build
         run: |

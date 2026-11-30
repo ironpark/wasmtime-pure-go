@@ -31,7 +31,7 @@ is unavailable.
 
 Run embedded/update.sh with the new version. It refreshes the embedded
 libraries and the C headers pinned in gen/include, bumps embedded.Version and
-runs gen/gen_bindings.py, which regenerates the function bindings
+runs `go generate` (`go run ./gen`), which regenerates the function bindings
 (ffi_bindings.go), the C constants (ffi_consts.go) and compile-time checks
 that the Go mirrors of C types in ffi.go match the C layout (ffi_layout.go).
 Review the C API changes with `git diff gen/include`; a build failure in

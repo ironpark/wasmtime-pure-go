@@ -64,4 +64,4 @@ fetch aarch64-windows windows_arm64 wasmtime.dll
 
 sed -i.bak -E "s/^const Version = \".*\"/const Version = \"${version}\"/" "$here/embedded.go"
 rm -f "$here/embedded.go.bak"
-python3 "$here/../gen/gen_bindings.py" "$include"
+(cd "$here/.." && go run ./gen)

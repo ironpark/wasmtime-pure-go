@@ -1,5 +1,7 @@
 package wasmtime
 
+//go:generate go run ./gen
+
 import (
 	"runtime"
 	"unsafe"
