@@ -24,3 +24,20 @@ jobs:
           CGO_ENABLED: '0'
       - name: Test with aggressive GC
         run: go test . -count=1 -tags debug
+
+  generated:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Check generated files are up to date
+        run: |
+          python3 gen/gen_bindings.py
+          git diff --exit-code -- ffi_bindings.go ffi_consts.go ffi_layout.go
+      - name: Check bindings for every 64-bit target build
+        run: |
+          for t in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 windows/amd64 windows/arm64; do
+            GOOS=${t%/*} GOARCH=${t#*/} CGO_ENABLED=0 go vet . || exit 1
+          done

@@ -29,8 +29,12 @@ is unavailable.
 
 # Updating Wasmtime
 
-Run embedded/update.sh with the new version, bump embedded.Version, then
-regenerate ffi_bindings.go with gen/gen_bindings.py against the headers of
-the same release and re-check the struct layouts in ffi.go.
+Run embedded/update.sh with the new version. It refreshes the embedded
+libraries and the C headers pinned in gen/include, bumps embedded.Version and
+runs gen/gen_bindings.py, which regenerates the function bindings
+(ffi_bindings.go), the C constants (ffi_consts.go) and compile-time checks
+that the Go mirrors of C types in ffi.go match the C layout (ffi_layout.go).
+Review the C API changes with `git diff gen/include`; a build failure in
+ffi_layout.go names the mirror in ffi.go to update.
 */
 package wasmtime
