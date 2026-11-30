@@ -113,23 +113,15 @@ type componentFuncEntry struct {
 var (
 	gComponentFuncs handleTable[*componentFuncEntry]
 
-	componentFuncCallback = purego.NewCallback(func(
-		env uintptr,
-		ctx *wasmtime_context_t,
-		ty uintptr,
-		args uintptr,
-		nargs uintptr,
-		results uintptr,
-		nresults uintptr,
-	) *wasmtime_error_t {
-		return goComponentFunc(env, ctx, args, nargs, results, nresults)
+	componentFuncCallback = purego.NewCallback(func(env, ctx, ty, args, nargs, results, nresults uintptr) uintptr {
+		return cAddr(goComponentFunc(env, cPtr[wasmtime_context_t](ctx), args, nargs, results, nresults))
 	})
 	finalizeComponentFuncCallback = voidCallback(gComponentFuncs.remove)
 
 	// Host resources are lent to the guest and owned by the host, so there
 	// is nothing for the guest's drop of one to release.
-	componentResourceDropCallback = purego.NewCallback(func(env uintptr, ctx *wasmtime_context_t, rep uintptr) *wasmtime_error_t {
-		return nil
+	componentResourceDropCallback = purego.NewCallback(func(env, ctx, rep uintptr) uintptr {
+		return 0
 	})
 )
 

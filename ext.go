@@ -4,7 +4,9 @@ import (
 	"errors"
 	"io"
 	"runtime"
+	"slices"
 	"sync"
+	"sync/atomic"
 	"unsafe"
 
 	"github.com/ebitengine/purego"
@@ -36,35 +38,57 @@ func (v ValRaw) I32() int32 { return int32(uint32(v.lo)) }
 func (v ValRaw) I64() int64 { return int64(v.lo) }
 
 // handleTable maps the small integers handed to C as callback data to Go
-// values. Entries never change after insertion, so lookups only take a read
-// lock.
+// values. Lookups happen on every callback, possibly from many goroutines at
+// once, so they take no lock: entries live in fixed-size chunks, which are
+// never moved, and are published through atomic pointers. Adding and
+// removing entries is serialized.
 type handleTable[T any] struct {
-	mu   sync.RWMutex
-	m    map[int]T
-	slab slab
+	mu     sync.Mutex
+	slab   slab
+	chunks atomic.Pointer[[]*handleChunk[T]]
 }
+
+const handleChunkSize = 256
+
+type handleChunk[T any] [handleChunkSize]atomic.Pointer[T]
 
 func (t *handleTable[T]) add(v T) uintptr {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if t.m == nil {
-		t.m = make(map[int]T)
-	}
 	idx := t.slab.allocate()
-	t.m[idx] = v
+	var chunks []*handleChunk[T]
+	if p := t.chunks.Load(); p != nil {
+		chunks = *p
+	}
+	for idx/handleChunkSize >= len(chunks) {
+		// Lookups may still read the old slice: grow a copy.
+		chunks = append(slices.Clip(chunks), new(handleChunk[T]))
+		t.chunks.Store(&chunks)
+	}
+	chunks[idx/handleChunkSize][idx%handleChunkSize].Store(&v)
 	return uintptr(idx)
 }
 
+// get returns the value added as idx, or the zero value if there is none.
 func (t *handleTable[T]) get(idx uintptr) T {
-	t.mu.RLock()
-	defer t.mu.RUnlock()
-	return t.m[int(idx)]
+	var zero T
+	p := t.chunks.Load()
+	if p == nil || idx/handleChunkSize >= uintptr(len(*p)) {
+		return zero
+	}
+	v := (*p)[idx/handleChunkSize][idx%handleChunkSize].Load()
+	if v == nil {
+		return zero
+	}
+	return *v
 }
 
 func (t *handleTable[T]) remove(idx uintptr) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	delete(t.m, int(idx))
+	if p := t.chunks.Load(); p != nil && idx/handleChunkSize < uintptr(len(*p)) {
+		(*p)[idx/handleChunkSize][idx%handleChunkSize].Store(nil)
+	}
 	t.slab.deallocate(int(idx))
 }
 
@@ -130,13 +154,8 @@ type funcUncheckedEntry struct {
 var (
 	gFuncUnchecked handleTable[*funcUncheckedEntry]
 
-	trampolineUncheckedCallback = purego.NewCallback(func(
-		env uintptr,
-		caller *wasmtime_caller_t,
-		argsAndResults uintptr,
-		num uintptr,
-	) *wasm_trap_t {
-		return goTrampolineUnchecked(caller, env, argsAndResults, num)
+	trampolineUncheckedCallback = purego.NewCallback(func(env, caller, argsAndResults, num uintptr) uintptr {
+		return cAddr(goTrampolineUnchecked(cPtr[wasmtime_caller_t](caller), env, argsAndResults, num))
 	})
 
 	finalizeFuncUncheckedCallback = voidCallback(gFuncUnchecked.remove)
@@ -192,19 +211,14 @@ func goTrampolineUnchecked(callerPtr *wasmtime_caller_t, env, argsAndResults, nu
 	return nil
 }
 
-var epochDeadlineCallback = purego.NewCallback(func(
-	ctx *wasmtime_context_t,
-	data uintptr,
-	delta *uint64,
-	kind *uint8,
-) *wasmtime_error_t {
-	next, err := storeDataFromContext(ctx).epochDeadline()
+var epochDeadlineCallback = purego.NewCallback(func(ctx, data, delta, kind uintptr) uintptr {
+	next, err := storeDataFromContext(cPtr[wasmtime_context_t](ctx)).epochDeadline()
 	if err != nil {
-		return wasmtime_error_new(err.Error())
+		return cAddr(wasmtime_error_new(err.Error()))
 	}
-	*delta = next
-	*kind = 0 // WASMTIME_UPDATE_DEADLINE_CONTINUE
-	return nil
+	*cPtr[uint64](delta) = next
+	*cPtr[uint8](kind) = 0 // WASMTIME_UPDATE_DEADLINE_CONTINUE
+	return 0
 })
 
 // SetEpochDeadlineCallback configures `f` to run whenever wasm executing in
@@ -223,12 +237,14 @@ func (store *Store) SetEpochDeadlineCallback(f func() (delta uint64, err error))
 var (
 	gWasiWriters handleTable[io.Writer]
 
-	wasiWriteCallback = purego.NewCallback(func(data uintptr, buf *byte, n uintptr) int {
-		written, err := gWasiWriters.get(data).Write(cSlice[byte](uintptr(unsafe.Pointer(buf)), n))
+	// Returns a ptrdiff_t: the number of bytes written, or a negative errno.
+	wasiWriteCallback = purego.NewCallback(func(data, buf, n uintptr) uintptr {
+		written, err := gWasiWriters.get(data).Write(cSlice[byte](buf, n))
 		if err != nil && written == 0 {
-			return -5 // EIO
+			eio := -5
+			return uintptr(eio)
 		}
-		return written
+		return uintptr(written)
 	})
 
 	finalizeWasiWriterCallback = voidCallback(gWasiWriters.remove)
