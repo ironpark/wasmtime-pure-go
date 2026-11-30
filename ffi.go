@@ -236,22 +236,25 @@ type wasmtime_func_t struct {
 type wasmtime_table_t struct {
 	store_id   uint64
 	__private1 uint32
+	_          uint32 // end of the anonymous struct holding the two fields above
 	__private2 uint32
-	__private3 uintptr
+	_          uint32
 }
 
 type wasmtime_memory_t struct {
 	store_id   uint64
 	__private1 uint32
+	_          uint32 // end of the anonymous struct holding the two fields above
 	__private2 uint32
-	__private3 uintptr
+	_          uint32
 }
 
 type wasmtime_global_t struct {
 	store_id   uint64
 	__private1 uint32
 	__private2 uint32
-	__private3 uintptr
+	__private3 uint32
+	_          uint32
 }
 
 type wasmtime_instance_t struct {
@@ -272,12 +275,15 @@ type wasmtime_component_instance_t struct {
 	_         uint32
 }
 
-// wasmtime_component_func_t is `{ uint64_t store_id; uint32_t; uint32_t;
-// void *; }`.
+// wasmtime_component_func_t is `{ struct { uint64_t store_id; uint32_t; };
+// uint32_t; void *; }`: the anonymous struct pads the first two fields to 16
+// bytes.
 type wasmtime_component_func_t struct {
 	store_id   uint64
 	__private1 uint32
+	_          uint32
 	__private2 uint32
+	_          uint32
 	__private3 uintptr
 }
 
