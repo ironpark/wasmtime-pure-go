@@ -1,21 +1,157 @@
 # wasmtime-pure-go
 
-A port of [wasmtime-go](https://github.com/bytecodealliance/wasmtime-go) (v50) that calls the
+A port of [wasmtime-go](https://github.com/bytecodealliance/wasmtime-go) (v51) that calls the
 Wasmtime C API through [purego](https://github.com/ebitengine/purego) instead of cgo, so it
 builds with `CGO_ENABLED=0` and cross-compiles without a C toolchain. The public API matches
-upstream.
+upstream, with a few [additions](#differences-from-wasmtime-go).
 
 ```sh
 go get github.com/ironpark/wasmtime-pure-go
 ```
 
+## Usage
+
+Call `LoadError` once before anything else in the package. It loads the Wasmtime shared
+library and reports why if it can't, instead of panicking later.
+
 ```go
-import wasmtime "github.com/ironpark/wasmtime-pure-go"
+package main
+
+import (
+	"fmt"
+	"log"
+
+	wasmtime "github.com/ironpark/wasmtime-pure-go"
+)
+
+func main() {
+	if err := wasmtime.LoadError(); err != nil {
+		log.Fatal(err)
+	}
+
+	wasm, err := wasmtime.Wat2Wasm(`
+		(module
+		  (func (export "add") (param i32 i32) (result i32)
+		    local.get 0
+		    local.get 1
+		    i32.add))`)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	store := wasmtime.NewStore(wasmtime.NewEngine())
+	module, err := wasmtime.NewModule(store.Engine, wasm)
+	if err != nil {
+		log.Fatal(err)
+	}
+	instance, err := wasmtime.NewInstance(store, module, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	sum, err := instance.GetFunc(store, "add").Call(store, 2, 3)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(sum) // 5
+}
 ```
 
-Prebuilt, zstd-compressed Wasmtime shared libraries are embedded for darwin, linux and windows
-(amd64/arm64) and extracted to the user cache directory on first use. See the package
-documentation for overriding the library path or building without the embedded libraries.
+Beyond `LoadError`, the API is that of wasmtime-go; see its
+[documentation](https://pkg.go.dev/github.com/bytecodealliance/wasmtime-go/v51) and
+[examples](example_test.go).
+
+## The Wasmtime library
+
+### Embedded (default)
+
+The Wasmtime C API shared library is embedded, zstd-compressed, for these platforms:
+
+| | amd64 | arm64 |
+|---|---|---|
+| darwin | ✓ | ✓ |
+| linux (glibc) | ✓ | ✓ |
+| windows | ✓ | ✓ |
+
+On first use it is extracted to `<user cache dir>/wasmtime-pure-go/<version>-<digest>/` (see
+[`os.UserCacheDir`](https://pkg.go.dev/os#UserCacheDir); the system temp directory if that
+isn't writable) and reused from there by later runs. Extraction is atomic, so concurrent
+processes are safe. `wasmtime.LibraryPath()` returns the path that was loaded.
+
+Only the library for the target platform is embedded, which adds about 6MB to a binary.
+
+### Without the embedded library
+
+To ship the library separately, use a system install, or run on a platform with no embedded
+library, point the package at a library on disk with the `WASMTIME_PURE_GO_LIB` environment
+variable (`wasmtime.LibraryPathEnv`). When it is set, the embedded library is not used. Other
+platforms are untested, and must be supported by purego, including its callbacks.
+
+1. Download the C API archive for your platform from the
+   [Wasmtime release](https://github.com/bytecodealliance/wasmtime/releases/tag/v51.0.0) that
+   matches `wasmtime.Version`, such as `wasmtime-v51.0.0-x86_64-linux-c-api.tar.xz`. The
+   library is in its `lib` directory: `libwasmtime.so`, `libwasmtime.dylib` or
+   `wasmtime.dll`. The version must match: a library from another release fails to load
+   or misbehaves.
+2. Build with the `wasmtime_noembed` tag to leave the embedded library out of the binary:
+
+   ```sh
+   go build -tags wasmtime_noembed ./...
+   ```
+
+3. Point the package at the library before calling `LoadError`, either in the environment:
+
+   ```sh
+   WASMTIME_PURE_GO_LIB=/opt/wasmtime/lib/libwasmtime.so ./app
+   ```
+
+   or from the program:
+
+   ```go
+   os.Setenv(wasmtime.LibraryPathEnv, "/opt/wasmtime/lib/libwasmtime.so")
+   if err := wasmtime.LoadError(); err != nil {
+   	log.Fatal(err)
+   }
+   ```
+
+## Differences from wasmtime-go
+
+- `LoadError`, `LibraryPath`, `Version` and `LibraryPathEnv` are new, for loading the library.
+- `Store.Context`, `Caller.Context` and the `AsExtern` methods return this package's mirrors of
+  the C types instead of cgo types.
+- Additions:
+  - Calling component functions and defining component imports: `ComponentVal`,
+    `ComponentFunc.Call`, `ComponentLinker.Root` with `AddFunc`, `AddInstance` and
+    `AddResource`, `ComponentLinker.AddWasip2` for WASI preview 2, and
+    `ComponentInstanceType` to list what a component imports.
+  - `Func.CallUnchecked` and `Linker.FuncNewUnchecked` with `ValRaw`, for calls without
+    per-value conversion.
+  - `Store.SetEpochDeadlineCallback`, `Config.SetMemoryMayMove`, and
+    `WasiConfig.SetStdoutWriter`/`SetStderrWriter` to capture a guest's output in an
+    `io.Writer`.
+
+## Development
+
+The purego bindings are generated from the Wasmtime C API headers pinned in
+[gen/include](gen/include). `go generate` (or `go run ./gen`) regenerates:
+
+- `ffi_bindings.go`: the C functions the package calls.
+- `ffi_consts.go`: the C constants it uses.
+- `ffi_layout.go`: compile-time checks that every Go mirror of a C struct in `ffi.go` has the
+  size, alignment and field offsets of the C struct on every supported platform, so a layout
+  change fails the build instead of corrupting memory.
+
+To move to another Wasmtime release:
+
+```sh
+go run ./gen update v52.0.0
+git diff gen/include   # review the C API changes
+go test ./...
+```
+
+This downloads the release's C API archives, replaces the embedded libraries and the headers,
+bumps `embedded.Version` and regenerates the bindings. Generating requires `clang`; updating
+also requires `zstd`.
 
 ## License
 

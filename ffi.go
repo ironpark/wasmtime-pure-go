@@ -1,5 +1,7 @@
 package wasmtime
 
+//go:generate go run ./gen
+
 import (
 	"runtime"
 	"unsafe"
@@ -86,7 +88,8 @@ type (
 	wasmtime_component_resource_type_t   struct{ _ [0]byte }
 )
 
-// C enums, all `uint8_t` in the Wasmtime C API.
+// C enums, all `uint8_t` in the Wasmtime C API. Their values are generated
+// into ffi_consts.go and the sizes checked in ffi_layout.go.
 type (
 	wasm_valkind_t                    = uint8
 	wasm_mutability_t                 = uint8
@@ -97,102 +100,6 @@ type (
 	wasmtime_profiling_strategy_t     = uint8
 	wasmtime_component_item_kind_t    = uint8
 	wasmtime_component_valtype_kind_t = uint8
-)
-
-const (
-	WASM_I32       = 0
-	WASM_I64       = 1
-	WASM_F32       = 2
-	WASM_F64       = 3
-	WASM_EXTERNREF = 128
-	WASM_FUNCREF   = 129
-
-	WASM_CONST = 0
-	WASM_VAR   = 1
-
-	WASMTIME_I32       = 0
-	WASMTIME_I64       = 1
-	WASMTIME_F32       = 2
-	WASMTIME_F64       = 3
-	WASMTIME_V128      = 4
-	WASMTIME_FUNCREF   = 5
-	WASMTIME_EXTERNREF = 6
-	WASMTIME_ANYREF    = 7
-	WASMTIME_EXNREF    = 8
-
-	WASMTIME_EXTERN_FUNC   = 0
-	WASMTIME_EXTERN_GLOBAL = 1
-	WASMTIME_EXTERN_TABLE  = 2
-	WASMTIME_EXTERN_MEMORY = 3
-
-	WASMTIME_STRATEGY_AUTO      = 0
-	WASMTIME_STRATEGY_CRANELIFT = 1
-
-	WASMTIME_OPT_LEVEL_NONE           = 0
-	WASMTIME_OPT_LEVEL_SPEED          = 1
-	WASMTIME_OPT_LEVEL_SPEED_AND_SIZE = 2
-
-	WASMTIME_PROFILING_STRATEGY_NONE    = 0
-	WASMTIME_PROFILING_STRATEGY_JITDUMP = 1
-
-	WASMTIME_COMPONENT_ITEM_COMPONENT          = 0
-	WASMTIME_COMPONENT_ITEM_COMPONENT_INSTANCE = 1
-	WASMTIME_COMPONENT_ITEM_MODULE             = 2
-	WASMTIME_COMPONENT_ITEM_COMPONENT_FUNC     = 3
-	WASMTIME_COMPONENT_ITEM_RESOURCE           = 4
-	WASMTIME_COMPONENT_ITEM_CORE_FUNC          = 5
-	WASMTIME_COMPONENT_ITEM_TYPE               = 6
-
-	WASMTIME_COMPONENT_BOOL     = 0
-	WASMTIME_COMPONENT_S8       = 1
-	WASMTIME_COMPONENT_U8       = 2
-	WASMTIME_COMPONENT_S16      = 3
-	WASMTIME_COMPONENT_U16      = 4
-	WASMTIME_COMPONENT_S32      = 5
-	WASMTIME_COMPONENT_U32      = 6
-	WASMTIME_COMPONENT_S64      = 7
-	WASMTIME_COMPONENT_U64      = 8
-	WASMTIME_COMPONENT_F32      = 9
-	WASMTIME_COMPONENT_F64      = 10
-	WASMTIME_COMPONENT_CHAR     = 11
-	WASMTIME_COMPONENT_STRING   = 12
-	WASMTIME_COMPONENT_LIST     = 13
-	WASMTIME_COMPONENT_RECORD   = 14
-	WASMTIME_COMPONENT_TUPLE    = 15
-	WASMTIME_COMPONENT_VARIANT  = 16
-	WASMTIME_COMPONENT_ENUM     = 17
-	WASMTIME_COMPONENT_OPTION   = 18
-	WASMTIME_COMPONENT_RESULT   = 19
-	WASMTIME_COMPONENT_FLAGS    = 20
-	WASMTIME_COMPONENT_RESOURCE = 21
-
-	WASMTIME_COMPONENT_VALTYPE_BOOL          = 0
-	WASMTIME_COMPONENT_VALTYPE_S8            = 1
-	WASMTIME_COMPONENT_VALTYPE_S16           = 2
-	WASMTIME_COMPONENT_VALTYPE_S32           = 3
-	WASMTIME_COMPONENT_VALTYPE_S64           = 4
-	WASMTIME_COMPONENT_VALTYPE_U8            = 5
-	WASMTIME_COMPONENT_VALTYPE_U16           = 6
-	WASMTIME_COMPONENT_VALTYPE_U32           = 7
-	WASMTIME_COMPONENT_VALTYPE_U64           = 8
-	WASMTIME_COMPONENT_VALTYPE_F32           = 9
-	WASMTIME_COMPONENT_VALTYPE_F64           = 10
-	WASMTIME_COMPONENT_VALTYPE_CHAR          = 11
-	WASMTIME_COMPONENT_VALTYPE_STRING        = 12
-	WASMTIME_COMPONENT_VALTYPE_LIST          = 13
-	WASMTIME_COMPONENT_VALTYPE_RECORD        = 14
-	WASMTIME_COMPONENT_VALTYPE_TUPLE         = 15
-	WASMTIME_COMPONENT_VALTYPE_VARIANT       = 16
-	WASMTIME_COMPONENT_VALTYPE_ENUM          = 17
-	WASMTIME_COMPONENT_VALTYPE_OPTION        = 18
-	WASMTIME_COMPONENT_VALTYPE_RESULT        = 19
-	WASMTIME_COMPONENT_VALTYPE_FLAGS         = 20
-	WASMTIME_COMPONENT_VALTYPE_OWN           = 21
-	WASMTIME_COMPONENT_VALTYPE_BORROW        = 22
-	WASMTIME_COMPONENT_VALTYPE_FUTURE        = 23
-	WASMTIME_COMPONENT_VALTYPE_STREAM        = 24
-	WASMTIME_COMPONENT_VALTYPE_ERROR_CONTEXT = 25
-	WASMTIME_COMPONENT_VALTYPE_MAP           = 26
 )
 
 // Vector types, all laid out as `{ size_t size; T *data; }`.
@@ -236,22 +143,25 @@ type wasmtime_func_t struct {
 type wasmtime_table_t struct {
 	store_id   uint64
 	__private1 uint32
+	_          uint32 // end of the anonymous struct holding the two fields above
 	__private2 uint32
-	__private3 uintptr
+	_          uint32
 }
 
 type wasmtime_memory_t struct {
 	store_id   uint64
 	__private1 uint32
+	_          uint32 // end of the anonymous struct holding the two fields above
 	__private2 uint32
-	__private3 uintptr
+	_          uint32
 }
 
 type wasmtime_global_t struct {
 	store_id   uint64
 	__private1 uint32
 	__private2 uint32
-	__private3 uintptr
+	__private3 uint32
+	_          uint32
 }
 
 type wasmtime_instance_t struct {
@@ -272,12 +182,15 @@ type wasmtime_component_instance_t struct {
 	_         uint32
 }
 
-// wasmtime_component_func_t is `{ uint64_t store_id; uint32_t; uint32_t;
-// void *; }`.
+// wasmtime_component_func_t is `{ struct { uint64_t store_id; uint32_t; };
+// uint32_t; void *; }`: the anonymous struct pads the first two fields to 16
+// bytes.
 type wasmtime_component_func_t struct {
 	store_id   uint64
 	__private1 uint32
+	_          uint32
 	__private2 uint32
+	_          uint32
 	__private3 uintptr
 }
 

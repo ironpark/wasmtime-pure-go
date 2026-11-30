@@ -1,7 +1,7 @@
 /*
 Package wasmtime is a WebAssembly runtime for Go powered by Wasmtime.
 
-This is a port of github.com/bytecodealliance/wasmtime-go (v50) that
+This is a port of github.com/bytecodealliance/wasmtime-go (v51) that
 calls the Wasmtime C API through github.com/ebitengine/purego instead of cgo,
 so it builds with CGO_ENABLED=0 and cross-compiles without a C toolchain. The
 public API matches upstream; see https://pkg.go.dev/github.com/bytecodealliance/wasmtime-go
@@ -13,7 +13,7 @@ The Wasmtime C API shared library is loaded by the first call to LoadError,
 which must precede any other use of the package. By default the library for
 the target platform is embedded in the binary (see the embedded package) and
 extracted on first use into the user cache directory.
-Set the QNGG_WASMTIME_LIB environment variable to load a library from a
+Set the WASMTIME_PURE_GO_LIB environment variable to load a library from a
 different path instead, and build with the `wasmtime_noembed` tag to leave the
 embedded copy out of the binary. The library version must match
 embedded.Version.
@@ -29,8 +29,13 @@ is unavailable.
 
 # Updating Wasmtime
 
-Run embedded/update.sh with the new version, bump embedded.Version, then
-regenerate ffi_bindings.go with gen/gen_bindings.py against the headers of
-the same release and re-check the struct layouts in ffi.go.
+Run `go run ./gen update <version>` from the root of the module. It
+refreshes the embedded libraries and the C headers pinned in gen/include,
+bumps embedded.Version and runs `go generate` (`go run ./gen`), which
+regenerates the function bindings (ffi_bindings.go), the C constants
+(ffi_consts.go) and compile-time checks that the Go mirrors of C types in
+ffi.go match the C layout (ffi_layout.go). Review the C API changes with
+`git diff gen/include`; a build failure in ffi_layout.go names the mirror in
+ffi.go to update.
 */
 package wasmtime
