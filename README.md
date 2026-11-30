@@ -1,6 +1,6 @@
 # wasmtime-pure-go
 
-A port of [wasmtime-go](https://github.com/bytecodealliance/wasmtime-go) (v50) that calls the
+A port of [wasmtime-go](https://github.com/bytecodealliance/wasmtime-go) (v51) that calls the
 Wasmtime C API through [purego](https://github.com/ebitengine/purego) instead of cgo, so it
 builds with `CGO_ENABLED=0` and cross-compiles without a C toolchain. The public API matches
 upstream.

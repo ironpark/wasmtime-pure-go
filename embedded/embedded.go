@@ -6,7 +6,7 @@
 package embedded
 
 // Version is the Wasmtime release the embedded libraries were taken from.
-const Version = "v50.0.0"
+const Version = "v51.0.0"
 
 // Digest returns a short hex prefix of the SHA-256 of the compressed library,
 // precomputed by update.sh so it doesn't have to be hashed at startup.

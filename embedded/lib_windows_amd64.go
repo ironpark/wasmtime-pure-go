@@ -8,7 +8,7 @@ import _ "embed"
 var compressed []byte
 
 // digest identifies the embedded library; see Digest.
-const digest = "78fa1e1df4df937b"
+const digest = "c8350c822ddb8755"
 
 // Name is the platform specific file name of the Wasmtime shared library.
 const Name = "wasmtime.dll"
