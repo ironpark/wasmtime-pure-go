@@ -12,17 +12,6 @@ import (
 	"strings"
 )
 
-// targets are the targets the embedded libraries are built for; see
-// embedded/update.sh.
-var targets = []string{
-	"aarch64-apple-macos",
-	"x86_64-apple-macos",
-	"aarch64-unknown-linux-gnu",
-	"x86_64-unknown-linux-gnu",
-	"aarch64-pc-windows-msvc",
-	"x86_64-pc-windows-msvc",
-}
-
 // libcStubs stand in for the libc headers the C API includes, so the headers
 // parse for every target with -ffreestanding and no target sysroot.
 var libcStubs = map[string]string{
@@ -128,7 +117,7 @@ func (c *clang) macros() ([]string, error) {
 var arrayRE = regexp.MustCompile(`^char\[(\d+)\]$`)
 
 // evaluate evaluates the non-negative integer constant expressions exprs for
-// every target and returns their values, failing if the targets disagree.
+// every platform and returns their values, failing if the platforms disagree.
 //
 // Each expression becomes the length of an array, whose type clang reports
 // with the length evaluated: `char gen_0[(expr) + 1]`.
@@ -142,7 +131,8 @@ func (c *clang) evaluate(exprs []string) ([]int, error) {
 	}
 
 	var first []int
-	for _, target := range targets {
+	for _, p := range platforms {
+		target := p.clang
 		nodes, err := c.ast(target, decls.String())
 		if err != nil {
 			return nil, err
@@ -167,7 +157,7 @@ func (c *clang) evaluate(exprs []string) ([]int, error) {
 		}
 		for i, e := range exprs {
 			if first[i] != vals[i] {
-				return nil, fmt.Errorf("%s is %d on %s but %d on %s", e, first[i], targets[0], vals[i], target)
+				return nil, fmt.Errorf("%s is %d on %s but %d on %s", e, first[i], platforms[0].clang, vals[i], target)
 			}
 		}
 	}

@@ -9,7 +9,8 @@ package embedded
 const Version = "v51.0.0"
 
 // Digest returns a short hex prefix of the SHA-256 of the compressed library,
-// precomputed by update.sh so it doesn't have to be hashed at startup.
+// precomputed by `go run ./gen update` so it doesn't have to be hashed at
+// startup.
 func Digest() string {
 	return digest
 }

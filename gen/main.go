@@ -20,8 +20,16 @@
 //	go run ./gen [-include dir] [-pkg dir]
 //
 // The include directory defaults to gen/include, the headers of the release
-// matching embedded.Version, which embedded/update.sh keeps up to date.
-// Requires clang.
+// matching embedded.Version. Requires clang.
+//
+// To move to another Wasmtime release, run
+//
+//	go run ./gen [-include dir] [-pkg dir] update v51.0.0
+//
+// which downloads the release's C API archives, replaces the compressed
+// shared libraries in embedded and the headers in gen/include, bumps
+// embedded.Version and generates the files above. Requires clang and zstd.
+// Review the C API changes with `git diff gen/include`.
 package main
 
 import (
@@ -90,9 +98,23 @@ var generated = []string{"ffi_bindings.go", "ffi_consts.go", "ffi_layout.go"}
 func main() {
 	include := flag.String("include", filepath.Join("gen", "include"), "Wasmtime C API include `dir`")
 	pkg := flag.String("pkg", ".", "`dir` of the wasmtime package")
+	flag.Usage = func() {
+		fmt.Fprintf(flag.CommandLine.Output(), "usage: go run ./gen [flags] [update <version>]\n")
+		flag.PrintDefaults()
+	}
 	flag.Parse()
 
-	if err := generate(*include, *pkg); err != nil {
+	var err error
+	switch {
+	case flag.NArg() == 0:
+		err = generate(*include, *pkg)
+	case flag.NArg() == 2 && flag.Arg(0) == "update":
+		err = update(flag.Arg(1), *include, *pkg)
+	default:
+		flag.Usage()
+		os.Exit(2)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "gen:", err)
 		os.Exit(1)
 	}
