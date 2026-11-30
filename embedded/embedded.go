@@ -15,6 +15,12 @@ func Digest() string {
 	return digest
 }
 
+// Omitted reports whether the library was left out of the build with the
+// `wasmtime_noembed` tag, as opposed to there being none for the platform.
+func Omitted() bool {
+	return omitted
+}
+
 // Compressed returns the zstd-compressed shared library, or nil when none is
 // embedded for this platform.
 func Compressed() []byte {

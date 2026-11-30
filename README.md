@@ -83,7 +83,7 @@ Only the library for the target platform is embedded, which adds about 6MB to a 
 ### Without the embedded library
 
 To ship the library separately, use a system install, or run on a platform with no embedded
-library, point the package at a library on disk with the `QNGG_WASMTIME_LIB` environment
+library, point the package at a library on disk with the `WASMTIME_PURE_GO_LIB` environment
 variable (`wasmtime.LibraryPathEnv`). When it is set, the embedded library is not used. Other
 platforms are untested, and must be supported by purego, including its callbacks.
 
@@ -102,7 +102,7 @@ platforms are untested, and must be supported by purego, including its callbacks
 3. Point the package at the library before calling `LoadError`, either in the environment:
 
    ```sh
-   QNGG_WASMTIME_LIB=/opt/wasmtime/lib/libwasmtime.so ./app
+   WASMTIME_PURE_GO_LIB=/opt/wasmtime/lib/libwasmtime.so ./app
    ```
 
    or from the program:

@@ -7,11 +7,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 
 	"github.com/ebitengine/purego"
-	"github.com/ironpark/wasmtime-pure-go/internal/atomicfile"
 	"github.com/ironpark/wasmtime-pure-go/embedded"
+	"github.com/ironpark/wasmtime-pure-go/internal/atomicfile"
 	"github.com/klauspost/compress/zstd"
 )
 
@@ -20,7 +21,7 @@ const Version = embedded.Version
 
 // LibraryPathEnv names an environment variable that, when set, points at a
 // Wasmtime C API shared library to load instead of the embedded one.
-const LibraryPathEnv = "QNGG_WASMTIME_LIB"
+const LibraryPathEnv = "WASMTIME_PURE_GO_LIB"
 
 // # How the native library is bound
 //
@@ -110,9 +111,13 @@ func resolveLibrary() (string, error) {
 
 	compressed := embedded.Compressed()
 	if len(compressed) == 0 {
+		why := fmt.Sprintf("no embedded library for %s/%s", runtime.GOOS, runtime.GOARCH)
+		if embedded.Omitted() {
+			why = "built with the wasmtime_noembed tag"
+		}
 		return "", fmt.Errorf(
-			"no embedded library for this platform; set %s to the path of a Wasmtime %s C API shared library",
-			LibraryPathEnv, embedded.Version,
+			"%s; set %s to the path of a Wasmtime %s C API shared library",
+			why, LibraryPathEnv, embedded.Version,
 		)
 	}
 
