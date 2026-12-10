@@ -164,6 +164,12 @@ var (
 	_ [0]struct{} = [unsafe.Sizeof(wasmtime_global_t{}.__private2) - 4]struct{}{}                   // sizeof(wasmtime_global_t.__private2) == 4
 	_ [0]struct{} = [unsafe.Offsetof(wasmtime_global_t{}.__private3) - 16]struct{}{}                // offsetof(wasmtime_global_t, __private3) == 16
 	_ [0]struct{} = [unsafe.Sizeof(wasmtime_global_t{}.__private3) - 4]struct{}{}                   // sizeof(wasmtime_global_t.__private3) == 4
+	_ [0]struct{} = [unsafe.Sizeof(wasmtime_guestprofiler_modules_t{}) - 16]struct{}{}              // sizeof(wasmtime_guestprofiler_modules_t) == 16
+	_ [0]struct{} = [unsafe.Alignof(wasmtime_guestprofiler_modules_t{}) - 8]struct{}{}              // alignof(wasmtime_guestprofiler_modules_t) == 8
+	_ [0]struct{} = [unsafe.Offsetof(wasmtime_guestprofiler_modules_t{}.name) - 0]struct{}{}        // offsetof(wasmtime_guestprofiler_modules_t, name) == 0
+	_ [0]struct{} = [unsafe.Sizeof(wasmtime_guestprofiler_modules_t{}.name) - 8]struct{}{}          // sizeof(wasmtime_guestprofiler_modules_t.name) == 8
+	_ [0]struct{} = [unsafe.Offsetof(wasmtime_guestprofiler_modules_t{}.mod) - 8]struct{}{}         // offsetof(wasmtime_guestprofiler_modules_t, mod) == 8
+	_ [0]struct{} = [unsafe.Sizeof(wasmtime_guestprofiler_modules_t{}.mod) - 8]struct{}{}           // sizeof(wasmtime_guestprofiler_modules_t.mod) == 8
 	_ [0]struct{} = [unsafe.Sizeof(wasmtime_instance_t{}) - 16]struct{}{}                           // sizeof(wasmtime_instance_t) == 16
 	_ [0]struct{} = [unsafe.Alignof(wasmtime_instance_t{}) - 8]struct{}{}                           // alignof(wasmtime_instance_t) == 8
 	_ [0]struct{} = [unsafe.Offsetof(wasmtime_instance_t{}.store_id) - 0]struct{}{}                 // offsetof(wasmtime_instance_t, store_id) == 0

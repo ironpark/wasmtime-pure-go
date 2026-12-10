@@ -74,6 +74,7 @@ type (
 	wasmtime_linker_t                 struct{ _ [0]byte }
 	wasmtime_module_t                 struct{ _ [0]byte }
 	wasmtime_store_t                  struct{ _ [0]byte }
+	wasmtime_guestprofiler_t          struct{ _ [0]byte }
 	wasmtime_component_t              struct{ _ [0]byte }
 	wasmtime_component_export_index_t struct{ _ [0]byte }
 	wasmtime_component_extern_t       struct{ _ [0]byte }
@@ -119,6 +120,12 @@ type (
 	wasm_exporttype_vec_t struct {
 		size uintptr
 		data **wasm_exporttype_t
+	}
+	// wasmtime_guestprofiler_modules_t is `{ const wasm_name_t *name; const
+	// wasmtime_module_t *mod; }`.
+	wasmtime_guestprofiler_modules_t struct {
+		name *wasm_byte_vec_t
+		mod  *wasmtime_module_t
 	}
 	wasm_frame_vec_t struct {
 		size uintptr
