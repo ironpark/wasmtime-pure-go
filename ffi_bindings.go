@@ -184,6 +184,10 @@ var (
 	wasmtime_global_new                                       func(a0 *wasmtime_context_t, a1 *wasm_globaltype_t, a2 *wasmtime_val_t, a3 *wasmtime_global_t) *wasmtime_error_t
 	wasmtime_global_set                                       func(a0 *wasmtime_context_t, a1 *wasmtime_global_t, a2 *wasmtime_val_t) *wasmtime_error_t
 	wasmtime_global_type                                      func(a0 *wasmtime_context_t, a1 *wasmtime_global_t) *wasm_globaltype_t
+	wasmtime_guestprofiler_delete                             func(a0 *wasmtime_guestprofiler_t)
+	wasmtime_guestprofiler_finish                             func(a0 *wasmtime_guestprofiler_t, a1 *wasm_byte_vec_t) *wasmtime_error_t
+	wasmtime_guestprofiler_new                                func(a0 *wasm_engine_t, a1 *wasm_byte_vec_t, a2 uint64, a3 *wasmtime_guestprofiler_modules_t, a4 uintptr) *wasmtime_guestprofiler_t
+	wasmtime_guestprofiler_sample                             func(a0 *wasmtime_guestprofiler_t, a1 *wasmtime_store_t, a2 uint64)
 	wasmtime_instance_export_get                              func(a0 *wasmtime_context_t, a1 *wasmtime_instance_t, a2 *byte, a3 uintptr, a4 *wasmtime_extern_t) bool
 	wasmtime_instance_export_nth                              func(a0 *wasmtime_context_t, a1 *wasmtime_instance_t, a2 uintptr, a3 **byte, a4 *uintptr, a5 *wasmtime_extern_t) bool
 	wasmtime_instance_new                                     func(a0 *wasmtime_context_t, a1 *wasmtime_module_t, a2 *wasmtime_extern_t, a3 uintptr, a4 *wasmtime_instance_t, a5 **wasm_trap_t) *wasmtime_error_t
@@ -419,6 +423,10 @@ var (
 	_ = bind(&wasmtime_global_new, "wasmtime_global_new")
 	_ = bind(&wasmtime_global_set, "wasmtime_global_set")
 	_ = bind(&wasmtime_global_type, "wasmtime_global_type")
+	_ = bind(&wasmtime_guestprofiler_delete, "wasmtime_guestprofiler_delete")
+	_ = bind(&wasmtime_guestprofiler_finish, "wasmtime_guestprofiler_finish")
+	_ = bind(&wasmtime_guestprofiler_new, "wasmtime_guestprofiler_new")
+	_ = bind(&wasmtime_guestprofiler_sample, "wasmtime_guestprofiler_sample")
 	_ = bind(&wasmtime_instance_export_get, "wasmtime_instance_export_get")
 	_ = bind(&wasmtime_instance_export_nth, "wasmtime_instance_export_nth")
 	_ = bind(&wasmtime_instance_new, "wasmtime_instance_new")
