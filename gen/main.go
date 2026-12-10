@@ -37,8 +37,9 @@
 //	go run ./gen [-pkg dir] purego <ref>
 //
 // which replaces internal/purego with purego at ref, with the patches in
-// internal/purego/patches applied, and keeps only the files that the
-// supported platforms build. Requires git.
+// internal/purego/patches applied. It keeps only the calls and callbacks, in
+// the files that the supported platforms build, and prefixes their global
+// symbols, so that a program can also link purego itself. Requires git.
 package main
 
 import (

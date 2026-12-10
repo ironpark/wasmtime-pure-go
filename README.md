@@ -151,6 +151,11 @@ allocations, and does not run in parallel. So the package uses its own copy of p
 whose arguments and result are all `uintptr`, the shape of every callback of this package,
 without reflection or locks.
 
+The copy has only purego's calls and callbacks, under names of its own. It depends on
+`github.com/ebitengine/purego` for the rest, which there must be one of in a program: setting
+up the runtime for C calls without cgo, and `dlopen`. So a program can use this package
+together with purego, or with other packages built on it.
+
 ## Development
 
 The purego bindings are generated from the Wasmtime C API headers pinned in

@@ -53,7 +53,7 @@ func NewCallback(fn any) uintptr {
 }
 
 // maxCb is the maximum number of callbacks
-// only increase this if you have added more to the callbackasm function
+// only increase this if you have added more to the wasmtimepurego_callbackasm function
 const maxCB = 2000
 
 var cbs struct {
@@ -191,14 +191,14 @@ const ptrSize = unsafe.Sizeof((*int)(nil))
 
 const callbackMaxFrame = 64 * ptrSize
 
-// callbackasm is implemented in zcallback_GOOS_GOARCH.s
+// wasmtimepurego_callbackasm is implemented in zcallback_GOOS_GOARCH.s
 //
-//go:linkname __callbackasm callbackasm
+//go:linkname __callbackasm wasmtimepurego_callbackasm
 var __callbackasm byte
 var callbackasmABI0 = uintptr(unsafe.Pointer(&__callbackasm))
 
-//go:linkname callbackasmAddrs callbackasmAddrs
-var callbackasmAddrs [maxCB]uintptr
+//go:linkname wasmtimepurego_callbackasmAddrs wasmtimepurego_callbackasmAddrs
+var wasmtimepurego_callbackasmAddrs [maxCB]uintptr
 
 // callbackWrap_call allows the calling of the ABIInternal wrapper
 // which is required for runtime.cgocallback without the
@@ -449,15 +449,15 @@ func callbackArgFromSlotBigEndian(slotPtr unsafe.Pointer, inType reflect.Type) r
 	return reflect.NewAt(inType, ptr).Elem()
 }
 
-// callbackasmAddr returns address of runtime.callbackasm
+// callbackasmAddr returns address of runtime.wasmtimepurego_callbackasm
 // function adjusted by i.
-// On x86 and amd64, runtime.callbackasm is a series of CALL instructions,
+// On x86 and amd64, runtime.wasmtimepurego_callbackasm is a series of CALL instructions,
 // and we want callback to arrive at
 // correspondent call instruction instead of start of
-// runtime.callbackasm.
+// runtime.wasmtimepurego_callbackasm.
 // On ARM, each entry loads R12 with MOVW and ORR before branching, hence 12 bytes.
 // On PPC64LE, every callback has a separate global-entry symbol so that an
-// external call initializes the TOC. callbackasmAddrs stores their addresses.
+// external call initializes the TOC. wasmtimepurego_callbackasmAddrs stores their addresses.
 func callbackasmAddr(i int) uintptr {
 	var entrySize int
 	switch runtime.GOARCH {
@@ -470,7 +470,7 @@ func callbackasmAddr(i int) uintptr {
 		// On 386, each callback entry is MOVL $imm, CX (5 bytes) + JMP (5 bytes)
 		entrySize = 10
 	case "ppc64le":
-		return callbackasmAddrs[i]
+		return wasmtimepurego_callbackasmAddrs[i]
 	case "arm":
 		entrySize = 12
 	case "arm64", "loong64", "riscv64":

@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"go/format"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
+	slashpath "path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -20,15 +22,27 @@ const (
 
 // puregoOwn are the files of internal/purego that are not vendored from
 // purego, relative to it.
-var puregoOwn = []string{"README.md", "UPSTREAM", "patches", "unsupported.go"}
+var puregoOwn = []string{"README.md", "UPSTREAM", "patches", "unsupported.go", "upstream_unix.go"}
 
-// puregoSkip are the parts of purego the package never uses, relative to the
-// root of purego. gen.go only runs wincallback.go, the generator of
-// zcallback_*.s, which does not build.
+// puregoSkip are patterns of the parts of purego that are not vendored,
+// relative to the root of purego.
 var puregoSkip = []string{
+	// Never used. gen.go only runs wincallback.go, the generator of
+	// zcallback_*.s, which does not build.
 	".git", ".github", "cstrings", "examples", "gen.go", "internal/buildtest",
 	"internal/testlib", "objc", "testdata",
+
+	// State there must be one of in a process: fakecgo sets up the runtime
+	// for C calls without cgo, and the dl* functions are assembly stubs with
+	// global names. They come from github.com/ebitengine/purego itself, which
+	// upstream_unix.go imports, so that a program can also use purego, or
+	// other copies of it.
+	"cgo.go", "nocgo*.go", "dlerror.go", "dlfcn*", "internal/cgo", "internal/fakecgo",
 }
+
+// puregoPrefix is prepended to the global symbols of the copy, so that they
+// do not collide with those of purego in the same program.
+const puregoPrefix = "wasmtimepurego_"
 
 // syncPurego replaces internal/purego of the package in pkg with purego at
 // ref, a commit or tag, with the patches in internal/purego/patches applied
@@ -93,6 +107,9 @@ func syncPurego(ref, pkg string) error {
 	if err := removeEmptyDirs(dst); err != nil {
 		return err
 	}
+	if err := renameGlobals(dst); err != nil {
+		return err
+	}
 	upstream := fmt.Sprintf("%s %s\n", puregoModule, commit)
 	return os.WriteFile(filepath.Join(dst, "UPSTREAM"), []byte(upstream), 0o644)
 }
@@ -126,7 +143,7 @@ func copyPurego(src, dst, module string) ([]string, error) {
 			return err
 		}
 		rel = filepath.ToSlash(rel)
-		if slices.Contains(puregoSkip, rel) {
+		if slices.ContainsFunc(puregoSkip, func(p string) bool { m, _ := slashpath.Match(p, rel); return m }) {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
@@ -230,6 +247,55 @@ func puregoFiles(pkg, dst string) (map[string]bool, error) {
 		rel[filepath.Join(dst, r)] = true
 	}
 	return rel, nil
+}
+
+var (
+	// asmGlobalRE matches the definition of a symbol without a package in
+	// assembly, which the linker sees under that name in every package.
+	asmGlobalRE = regexp.MustCompile(`(?m)^(?:TEXT|GLOBL|DATA)\s+([A-Za-z_]\w*)(?:<>)?\(SB\)`)
+	// linknameGlobalRE matches a go:linkname to a symbol without a package.
+	linknameGlobalRE = regexp.MustCompile(`(?m)^//go:linkname\s+\S+\s+([A-Za-z_]\w*)\s*$`)
+)
+
+// renameGlobals prefixes with puregoPrefix the symbols without a package
+// that the files of the package in dir define in assembly or link to by
+// name, in every file of the package.
+func renameGlobals(dir string) error {
+	files, err := filepath.Glob(filepath.Join(dir, "*.[gs]*"))
+	if err != nil {
+		return err
+	}
+	srcs := map[string][]byte{}
+	names := map[string]bool{}
+	for _, f := range files {
+		if !strings.HasSuffix(f, ".go") && !strings.HasSuffix(f, ".s") {
+			continue
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			return err
+		}
+		srcs[f] = b
+		for _, re := range []*regexp.Regexp{asmGlobalRE, linknameGlobalRE} {
+			for _, m := range re.FindAllSubmatch(b, -1) {
+				names[string(m[1])] = true
+			}
+		}
+	}
+	if len(names) == 0 {
+		return nil
+	}
+	sorted := slices.Sorted(maps.Keys(names))
+	re := regexp.MustCompile(`\b(` + strings.Join(sorted, "|") + `)\b`)
+	for f, b := range srcs {
+		renamed := re.ReplaceAll(b, []byte(puregoPrefix+"$1"))
+		if !bytes.Equal(renamed, b) {
+			if err := os.WriteFile(f, renamed, 0o644); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func removeEmptyDirs(root string) error {
