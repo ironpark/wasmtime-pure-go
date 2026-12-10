@@ -30,6 +30,15 @@
 // shared libraries in embedded and the headers in gen/include, bumps
 // embedded.Version and generates the files above. Requires clang and zstd.
 // Review the C API changes with `git diff gen/include`.
+//
+// The package calls C through a copy of github.com/ebitengine/purego in
+// internal/purego. To move it to another purego commit or tag, run
+//
+//	go run ./gen [-pkg dir] purego <ref>
+//
+// which replaces internal/purego with purego at ref, with the patches in
+// internal/purego/patches applied, and keeps only the files that the
+// supported platforms build. Requires git.
 package main
 
 import (
@@ -99,7 +108,7 @@ func main() {
 	include := flag.String("include", filepath.Join("gen", "include"), "Wasmtime C API include `dir`")
 	pkg := flag.String("pkg", ".", "`dir` of the wasmtime package")
 	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(), "usage: go run ./gen [flags] [update <version>]\n")
+		fmt.Fprintf(flag.CommandLine.Output(), "usage: go run ./gen [flags] [update <version> | purego <ref>]\n")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -110,6 +119,8 @@ func main() {
 		err = generate(*include, *pkg)
 	case flag.NArg() == 2 && flag.Arg(0) == "update":
 		err = update(flag.Arg(1), *include, *pkg)
+	case flag.NArg() == 2 && flag.Arg(0) == "purego":
+		err = syncPurego(flag.Arg(1), *pkg)
 	default:
 		flag.Usage()
 		os.Exit(2)

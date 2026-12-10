@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"runtime"
 
-	"github.com/ebitengine/purego"
+	"github.com/ironpark/wasmtime-pure-go/internal/purego"
 )
 
 // ComponentFunc is a function a component instance exports. Like a
