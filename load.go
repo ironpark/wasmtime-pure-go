@@ -45,7 +45,40 @@ var (
 	symbols  []symbol
 	libPath  string
 	loadOnce = sync.OnceValue(load)
+
+	// libMu guards libOverride and libLoading.
+	libMu       sync.Mutex
+	libOverride string // set by SetLibraryPath
+	libLoading  bool   // whether load has started
 )
+
+// ErrLibraryLoaded is returned by SetLibraryPath once the library has been
+// loaded, or its loading has started.
+var ErrLibraryLoaded = errors.New("wasmtime: library already loaded")
+
+// SetLibraryPath makes the package load the Wasmtime C API shared library at
+// path instead of the embedded one. It takes precedence over LibraryPathEnv;
+// an empty path removes a previous override.
+//
+// It must be called before LoadError and any other use of the package. Once
+// loading has started it returns ErrLibraryLoaded, unless path is the one
+// already in use.
+func SetLibraryPath(path string) error {
+	libMu.Lock()
+	defer libMu.Unlock()
+
+	if libLoading {
+		if path == libOverride {
+			return nil
+		}
+
+		return fmt.Errorf("%w; cannot switch to %q", ErrLibraryLoaded, path)
+	}
+
+	libOverride = path
+
+	return nil
+}
 
 // bind records that the function variable pointed to by `fptr` must be bound
 // to the C symbol `name` once the library is loaded. If `fptr` is a *uintptr
@@ -102,9 +135,19 @@ func load() error {
 	return nil
 }
 
-// resolveLibrary returns the path of the shared library to load: the one named
-// by LibraryPathEnv if set, otherwise the embedded library extracted to disk.
+// resolveLibrary returns the path of the shared library to load: the one set
+// with SetLibraryPath, else the one named by LibraryPathEnv, else the embedded
+// library extracted to disk.
 func resolveLibrary() (string, error) {
+	libMu.Lock()
+	libLoading = true
+	override := libOverride
+	libMu.Unlock()
+
+	if override != "" {
+		return override, nil
+	}
+
 	if path := os.Getenv(LibraryPathEnv); path != "" {
 		return path, nil
 	}
@@ -116,7 +159,7 @@ func resolveLibrary() (string, error) {
 			why = "built with the wasmtime_noembed tag"
 		}
 		return "", fmt.Errorf(
-			"%s; set %s to the path of a Wasmtime %s C API shared library",
+			"%s; call SetLibraryPath or set %s to the path of a Wasmtime %s C API shared library",
 			why, LibraryPathEnv, embedded.Version,
 		)
 	}

@@ -35,6 +35,10 @@ const (
 	ProfilingStrategyNone ProfilingStrategy = WASMTIME_PROFILING_STRATEGY_NONE
 	// ProfilingStrategyJitdump will use the "jitdump" linux support
 	ProfilingStrategyJitdump ProfilingStrategy = WASMTIME_PROFILING_STRATEGY_JITDUMP
+	// ProfilingStrategyPerfMap writes the address and name of every compiled
+	// wasm function to /tmp/perf-<pid>.map, the format `perf` and other
+	// sampling profilers (such as samply) read to name JIT code.
+	ProfilingStrategyPerfMap ProfilingStrategy = WASMTIME_PROFILING_STRATEGY_PERFMAP
 )
 
 // Config holds options used to create an Engine and customize its behavior.

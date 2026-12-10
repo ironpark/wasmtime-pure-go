@@ -83,8 +83,9 @@ Only the library for the target platform is embedded, which adds about 6MB to a 
 ### Without the embedded library
 
 To ship the library separately, use a system install, or run on a platform with no embedded
-library, point the package at a library on disk with the `WASMTIME_PURE_GO_LIB` environment
-variable (`wasmtime.LibraryPathEnv`). When it is set, the embedded library is not used. The
+library, point the package at a library on disk with `wasmtime.SetLibraryPath` or the
+`WASMTIME_PURE_GO_LIB` environment variable (`wasmtime.LibraryPathEnv`). When either is set, the
+embedded library is not used; `SetLibraryPath` takes precedence over the environment. The
 package builds only for the platforms in the table above.
 
 1. Download the C API archive for your platform from the
@@ -108,7 +109,9 @@ package builds only for the platforms in the table above.
    or from the program:
 
    ```go
-   os.Setenv(wasmtime.LibraryPathEnv, "/opt/wasmtime/lib/libwasmtime.so")
+   if err := wasmtime.SetLibraryPath("/opt/wasmtime/lib/libwasmtime.so"); err != nil {
+   	log.Fatal(err)
+   }
    if err := wasmtime.LoadError(); err != nil {
    	log.Fatal(err)
    }
@@ -116,7 +119,8 @@ package builds only for the platforms in the table above.
 
 ## Differences from wasmtime-go
 
-- `LoadError`, `LibraryPath`, `Version` and `LibraryPathEnv` are new, for loading the library.
+- `LoadError`, `LibraryPath`, `SetLibraryPath`, `ErrLibraryLoaded`, `Version` and `LibraryPathEnv` are
+  new, for loading the library.
 - `Store.Context`, `Caller.Context` and the `AsExtern` methods return this package's mirrors of
   the C types instead of cgo types.
 - Additions:
@@ -129,6 +133,9 @@ package builds only for the platforms in the table above.
   - `Store.SetEpochDeadlineCallback`, `Config.SetMemoryMayMove`, and
     `WasiConfig.SetStdoutWriter`/`SetStderrWriter` to capture a guest's output in an
     `io.Writer`.
+  - Profiling: `GuestProfiler` samples a store's wasm call stacks into a
+    [Firefox Profiler](https://profiler.firefox.com) profile, and `ProfilingStrategyPerfMap`
+    writes `/tmp/perf-<pid>.map` so `perf` and other native samplers can name wasm functions.
 
 ## Performance
 
