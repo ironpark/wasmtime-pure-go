@@ -158,6 +158,13 @@ together with purego, or with other packages built on it.
 
 ## Development
 
+CI tests on Linux and Windows. macOS runners are often not assigned, so test on macOS
+locally, with and without cgo:
+
+```sh
+go test -race ./... && CGO_ENABLED=0 go test ./...
+```
+
 The purego bindings are generated from the Wasmtime C API headers pinned in
 [gen/include](gen/include). `go generate` (or `go run ./gen`) regenerates:
 
