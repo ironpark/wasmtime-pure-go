@@ -2,6 +2,9 @@ package wasmtime
 
 import (
 	"encoding/json"
+	"fmt"
+	"os"
+	"runtime"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -92,4 +95,33 @@ func TestGuestProfilerClose(t *testing.T) {
 	profiler := NewGuestProfiler(engine, "empty", time.Millisecond, nil)
 	profiler.Close()
 	profiler.Close()
+}
+
+func TestProfilingStrategyPerfMap(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("perf maps are written on Unix only")
+	}
+
+	path := fmt.Sprintf("/tmp/perf-%d.map", os.Getpid())
+	_ = os.Remove(path)
+	t.Cleanup(func() { _ = os.Remove(path) })
+
+	cfg := NewConfig()
+	cfg.SetProfiler(ProfilingStrategyPerfMap)
+	engine := NewEngineWithConfig(cfg)
+
+	wasm, err := Wat2Wasm(`(module (func $perf_map_probe (export "f") (result i32) (i32.const 7)))`)
+	require.NoError(t, err)
+	module, err := NewModule(engine, wasm)
+	require.NoError(t, err)
+	store := NewStore(engine)
+	instance, err := NewInstance(store, module, nil)
+	require.NoError(t, err)
+	got, err := instance.GetFunc(store, "f").Call(store)
+	require.NoError(t, err)
+	require.Equal(t, int32(7), got)
+
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Contains(t, string(data), "perf_map_probe")
 }

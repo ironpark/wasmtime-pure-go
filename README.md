@@ -133,6 +133,9 @@ package builds only for the platforms in the table above.
   - `Store.SetEpochDeadlineCallback`, `Config.SetMemoryMayMove`, and
     `WasiConfig.SetStdoutWriter`/`SetStderrWriter` to capture a guest's output in an
     `io.Writer`.
+  - Profiling: `GuestProfiler` samples a store's wasm call stacks into a
+    [Firefox Profiler](https://profiler.firefox.com) profile, and `ProfilingStrategyPerfMap`
+    writes `/tmp/perf-<pid>.map` so `perf` and other native samplers can name wasm functions.
 
 ## Performance
 
