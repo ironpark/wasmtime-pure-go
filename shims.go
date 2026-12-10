@@ -3,7 +3,7 @@ package wasmtime
 import (
 	"unsafe"
 
-	"github.com/ebitengine/purego"
+	"github.com/ironpark/wasmtime-pure-go/internal/purego"
 )
 
 // Go replacements for the C shims of the original cgo bindings (`shims.c`).

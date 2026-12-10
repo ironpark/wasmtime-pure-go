@@ -1,11 +1,16 @@
 /*
 Package wasmtime is a WebAssembly runtime for Go powered by Wasmtime.
 
-This is a port of github.com/bytecodealliance/wasmtime-go (v51) that
-calls the Wasmtime C API through github.com/ebitengine/purego instead of cgo,
-so it builds with CGO_ENABLED=0 and cross-compiles without a C toolchain. The
-public API matches upstream; see https://pkg.go.dev/github.com/bytecodealliance/wasmtime-go
-and the Rust documentation at https://docs.rs/wasmtime.
+This is a port of github.com/bytecodealliance/wasmtime-go (v51) that calls
+the Wasmtime C API through purego instead of cgo, so it builds with
+CGO_ENABLED=0 and cross-compiles without a C toolchain. It builds for darwin,
+linux and windows on amd64 and arm64. The public API matches upstream; see
+https://pkg.go.dev/github.com/bytecodealliance/wasmtime-go and the Rust
+documentation at https://docs.rs/wasmtime.
+
+It uses a copy of github.com/ebitengine/purego in internal/purego, patched to
+call Go callbacks without reflection; `go run ./gen purego <ref>` moves it to
+another purego commit or tag.
 
 # Native library
 

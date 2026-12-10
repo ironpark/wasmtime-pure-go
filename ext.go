@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	"github.com/ebitengine/purego"
+	"github.com/ironpark/wasmtime-pure-go/internal/purego"
 )
 
 // Extensions over upstream wasmtime-go. Everything in this file is specific to

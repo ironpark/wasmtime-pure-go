@@ -10,9 +10,9 @@ import (
 	"runtime"
 	"sync"
 
-	"github.com/ebitengine/purego"
 	"github.com/ironpark/wasmtime-pure-go/embedded"
 	"github.com/ironpark/wasmtime-pure-go/internal/atomicfile"
+	"github.com/ironpark/wasmtime-pure-go/internal/purego"
 	"github.com/klauspost/compress/zstd"
 )
 

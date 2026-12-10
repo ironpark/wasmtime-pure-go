@@ -84,8 +84,8 @@ Only the library for the target platform is embedded, which adds about 6MB to a 
 
 To ship the library separately, use a system install, or run on a platform with no embedded
 library, point the package at a library on disk with the `WASMTIME_PURE_GO_LIB` environment
-variable (`wasmtime.LibraryPathEnv`). When it is set, the embedded library is not used. Other
-platforms are untested, and must be supported by purego, including its callbacks.
+variable (`wasmtime.LibraryPathEnv`). When it is set, the embedded library is not used. The
+package builds only for the platforms in the table above.
 
 1. Download the C API archive for your platform from the
    [Wasmtime release](https://github.com/bytecodealliance/wasmtime/releases/tag/v51.0.0) that
@@ -133,14 +133,16 @@ platforms are untested, and must be supported by purego, including its callbacks
 ## Performance
 
 On an Apple M5 Ultra (`go test -bench 'HostCall|CallUnchecked'`), a call from Go into wasm
-with `Func.CallUnchecked` takes about 65 ns. Calls from wasm into Go go through purego
-callbacks, which purego v0.11 makes through reflection: a call into a `FuncNewUnchecked`
-function takes about 200 ns, and callbacks on different stores do not run in parallel.
+with `Func.CallUnchecked` takes about 70 ns, and a call from wasm into a `FuncNewUnchecked`
+function about 50 ns, with one allocation. Calls on different stores run in parallel.
 
-Every callback of this package takes and returns only `uintptr` values, the shape that
-[ebitengine/purego#562](https://github.com/ebitengine/purego/pull/562) calls without
-reflection or locks. With that change, the same call takes about 50 ns, and eight
-goroutines on their own stores make 19 times as many calls as they do now.
+Calls from wasm into Go go through purego callbacks. Released purego makes them through
+reflection, after taking a process-wide lock: the same call takes about 220 ns with four
+allocations, and does not run in parallel. So the package uses its own copy of purego, in
+[internal/purego](internal/purego), patched with
+[ebitengine/purego#562](https://github.com/ebitengine/purego/pull/562), which calls callbacks
+whose arguments and result are all `uintptr`, the shape of every callback of this package,
+without reflection or locks.
 
 ## Development
 
@@ -165,7 +167,11 @@ This downloads the release's C API archives, replaces the embedded libraries and
 bumps `embedded.Version` and regenerates the bindings. Generating requires `clang`; updating
 also requires `zstd`.
 
+To move the copy of purego in [internal/purego](internal/purego) to another purego commit or
+tag, run `go run ./gen purego <ref>`; see its [README](internal/purego/README.md).
+
 ## License
 
 - wasmtime-go - Apache-2.0 ([LICENSE-wasmtime-go](LICENSE-wasmtime-go))
+- purego - Apache-2.0 ([internal/purego/LICENSE](internal/purego/LICENSE))
 - Wasmtime shared libraries - Apache-2.0 WITH LLVM-exception ([embedded/LICENSE-wasmtime](embedded/LICENSE-wasmtime))
