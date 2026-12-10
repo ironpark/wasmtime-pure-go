@@ -8,7 +8,7 @@
 #include "funcdata.h"
 #include "abi_arm64.h"
 
-TEXT callbackasm1(SB), NOSPLIT|NOFRAME, $0
+TEXT wasmtimepurego_callbackasm1(SB), NOSPLIT|NOFRAME, $0
 	NO_LOCAL_POINTERS
 
 	// On entry, the trampoline in zcallback_darwin_arm64.s left

@@ -10,8 +10,8 @@
 #define STACK_SIZE 208
 #define PTR_ADDRESS (STACK_SIZE - 8)
 
-// syscallX calls a function in libc on behalf of the syscall package.
-// syscallX takes a pointer to a struct like:
+// wasmtimepurego_syscallX calls a function in libc on behalf of the syscall package.
+// wasmtimepurego_syscallX takes a pointer to a struct like:
 // struct {
 //	fn    uintptr
 //	a1    uintptr
@@ -33,11 +33,11 @@
 //	r2    uintptr
 //	err   uintptr
 // }
-// syscallX must be called on the g0 stack with the
+// wasmtimepurego_syscallX must be called on the g0 stack with the
 // C calling convention (use libcCall).
 GLOBL ·syscallXABI0(SB), NOPTR|RODATA, $8
-DATA ·syscallXABI0(SB)/8, $syscallX(SB)
-TEXT syscallX(SB), NOSPLIT, $0
+DATA ·syscallXABI0(SB)/8, $wasmtimepurego_syscallX(SB)
+TEXT wasmtimepurego_syscallX(SB), NOSPLIT, $0
 	SUB  $STACK_SIZE, RSP     // push structure pointer
 	MOVD R0, PTR_ADDRESS(RSP)
 	MOVD R0, R9

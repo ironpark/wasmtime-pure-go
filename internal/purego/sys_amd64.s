@@ -11,8 +11,8 @@
 #define STACK_SIZE 224
 #define PTR_ADDRESS (STACK_SIZE - 8)
 
-// syscallX calls a function in libc on behalf of the syscall package.
-// syscallX takes a pointer to a struct like:
+// wasmtimepurego_syscallX calls a function in libc on behalf of the syscall package.
+// wasmtimepurego_syscallX takes a pointer to a struct like:
 // struct {
 //	fn    uintptr
 //	a1    uintptr
@@ -34,11 +34,11 @@
 //	r2    uintptr
 //	err   uintptr
 // }
-// syscallX must be called on the g0 stack with the
+// wasmtimepurego_syscallX must be called on the g0 stack with the
 // C calling convention (use libcCall).
 GLOBL ·syscallXABI0(SB), NOPTR|RODATA, $8
-DATA ·syscallXABI0(SB)/8, $syscallX(SB)
-TEXT syscallX(SB), NOSPLIT, $STACK_SIZE
+DATA ·syscallXABI0(SB)/8, $wasmtimepurego_syscallX(SB)
+TEXT wasmtimepurego_syscallX(SB), NOSPLIT, $STACK_SIZE
 	MOVQ  DI, PTR_ADDRESS(SP) // save the pointer
 	MOVQ  DI, R11
 
@@ -134,10 +134,10 @@ TEXT syscallX(SB), NOSPLIT, $STACK_SIZE
 	XORL AX, AX          // no error (it's ignored anyway)
 	RET
 
-TEXT callbackasm1(SB), NOSPLIT|NOFRAME, $0
+TEXT wasmtimepurego_callbackasm1(SB), NOSPLIT|NOFRAME, $0
 	MOVQ 0(SP), AX  // save the return address to calculate the cb index
 	MOVQ 8(SP), R10 // get the return SP so that we can align register args with stack args
-	ADDQ $8, SP     // remove return address from stack, we are not returning to callbackasm, but to its caller.
+	ADDQ $8, SP     // remove return address from stack, we are not returning to wasmtimepurego_callbackasm, but to its caller.
 
 	// make space for first six int and 8 float arguments below the frame
 	ADJSP $14*8, SP
@@ -163,7 +163,7 @@ TEXT callbackasm1(SB), NOSPLIT|NOFRAME, $0
 	PUSH_REGS_HOST_TO_ABI0()
 
 	// determine index into runtime·cbs table
-	MOVQ $callbackasm(SB), DX
+	MOVQ $wasmtimepurego_callbackasm(SB), DX
 	SUBQ DX, AX
 	MOVQ $0, DX
 	MOVQ $5, CX               // divide by 5 because each call instruction in ·callbacks is 5 bytes long
